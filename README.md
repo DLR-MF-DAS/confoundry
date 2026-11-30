@@ -48,4 +48,13 @@ publication figures, LaTeX tables, QC coverage summaries, and spatial tests.
 See the [experiment guide](docs/varlingam_aridity_stratification.md) for inputs,
 commands, and scientific interpretation.
 
+# Irrigation exposure and model diagnostics
+
+Run `python -m confoundry.varlingam_irrigation_stratification --help` to test
+whether external irrigation exposure is associated with QC failures, remaining
+dependence, and saved vegetation responses in cropland. The module supports
+FAO GMIA and WorldCover downloads, aridity adjustment, spatial inference, and
+publication figures and tables. See the [experiment guide](docs/varlingam_irrigation_stratification.md)
+for the production-directory command and interpretation.
+
 # Cite this Work (TBC)
