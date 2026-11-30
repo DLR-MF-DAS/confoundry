@@ -9,7 +9,6 @@ from rasterio.warp import transform as crs_transform
 import pandas as pd
 import numpy as np
 from pathlib import Path
-from dowhy import CausalModel
 import glob
 from tqdm.contrib.concurrent import process_map
 import warnings
@@ -369,6 +368,19 @@ def main(config_path, max_workers):
     config_path = Path(config_path)
     with config_path.open('r') as fd:
         config_data = yaml.safe_load(fd)
+    if 'temporal_resolution' in config_data:
+        from confoundry.gather_catalog import gather_catalog_to_database
+        result = gather_catalog_to_database(
+            database=config_data['input_db'], output=config_data['output_db'],
+            raster_base=config_data['raster_base'], location=config_data['name'],
+            reference_var=config_data['reference_var'],
+            temporal_resolution=config_data['temporal_resolution'],
+            start_date=config_data.get('start_date'), end_date=config_data.get('end_date'),
+            variables=config_data.get('variables'), reducers=config_data.get('reducers'),
+            max_workers=max_workers,
+        )
+        click.echo(json.dumps(result, indent=2))
+        return
     experiment_dir = config_path.parent
     output_folder = experiment_dir / 'data'
     geojson_path = experiment_dir / config_data['geojson']

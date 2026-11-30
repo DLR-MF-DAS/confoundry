@@ -1,0 +1,12 @@
+name: norwegian_ocean
+input_db: /dss/dsstbyfs02/pn49cu/pn49cu-dss-0016/drought-causality/dive_db.duckdb
+raster_base: /dss/dsstbyfs02/pn49cu/pn49cu-dss-0016/drought-causality
+output_db: /dss/dsstbyfs02/pn49cu/pn49cu-dss-0016/janc_vy/confoundry_norwegian_ocean_20261130/norwegian_ocean_monthly.duckdb
+reference_var: chl_0p51m
+temporal_resolution: monthly
+start_date: '2008-01-01'
+end_date: '2022-12-31'
+# Omitting variables gathers every successfully downloaded variable.
+# WQSF is a bit field, so combine flags rather than averaging their values.
+reducers:
+  WQSF: bitwise_or
