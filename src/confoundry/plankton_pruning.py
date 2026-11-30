@@ -1,6 +1,7 @@
 """Compatibility module. Prefer :mod:`confoundry.ocean.pruning`."""
-from .ocean.pruning import *  # noqa: F403 - preserve existing imports
-from .commands import pruning_main as main
 
-if __name__ == '__main__':
+from confoundry.ocean.pruning import *  # noqa: F403 - preserve existing imports
+from confoundry.commands import pruning_main as main
+
+if __name__ == "__main__":
     main()

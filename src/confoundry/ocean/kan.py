@@ -17,9 +17,9 @@ import numpy as np
 import pandas as pd
 from sklearn.linear_model import Ridge
 
-from .defaults import ROOT, DEFAULT_DATABASE, TARGET
-from .features import choose_features, choose_environmental_features
-from .evaluation import split_data, metrics, correlation_interval
+from confoundry.ocean.defaults import ROOT, DEFAULT_DATABASE, TARGET
+from confoundry.ocean.features import choose_features, choose_environmental_features
+from confoundry.ocean.evaluation import split_data, metrics, correlation_interval
 
 
 def fit_scaling(train, features):
@@ -441,7 +441,7 @@ def fit_index(
     )
     (output / "index_formula.txt").write_text("\n".join(equation) + "\n")
     plot_result(test, predictions["test"], scores["test"], interval, output)
-    from .pruning import prune_saved_index
+    from confoundry.ocean.pruning import prune_saved_index
 
     prune_saved_index(database, model_path, output, prune_tolerance)
     print(json.dumps(report, indent=2), flush=True)

@@ -19,30 +19,40 @@ requires ``uv sync --extra kan``; loading data and running forests do not.
 """
 
 from importlib import import_module
-from .data import load_dataframe, load_catalog
-from .features import prepare_inputs
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .forest import fit_forest, predict_forest
-    from .benchmark import benchmark_regressors
-    from .kan import fit_index, predict_index
-    from .pruning import prune_saved_index
-    from ..simplify_ocean import simplify_database
+    from confoundry.ocean.data import load_dataframe, load_catalog
+    from confoundry.ocean.features import prepare_inputs
+    from confoundry.ocean.forest import fit_forest, predict_forest
+    from confoundry.ocean.benchmark import benchmark_regressors
+    from confoundry.ocean.kan import fit_index, predict_index
+    from confoundry.ocean.pruning import prune_saved_index
+    from confoundry.ocean.simplification import simplify_database
 
 _EXPORTS = {
+    "load_dataframe": (".data", "load_dataframe"),
+    "load_catalog": (".data", "load_catalog"),
+    "prepare_inputs": (".features", "prepare_inputs"),
     "fit_forest": (".forest", "fit_forest"),
     "predict_forest": (".forest", "predict_forest"),
     "benchmark_regressors": (".benchmark", "benchmark_regressors"),
     "fit_index": (".kan", "fit_index"),
     "predict_index": (".kan", "predict_index"),
     "prune_saved_index": (".pruning", "prune_saved_index"),
-    "simplify_database": ("confoundry.simplify_ocean", "simplify_database"),
+    "simplify_database": ("confoundry.ocean.simplification", "simplify_database"),
 }
 __all__ = [
-    "load_dataframe", "load_catalog", "prepare_inputs", "fit_forest",
-    "predict_forest", "benchmark_regressors", "fit_index", "predict_index",
-    "prune_saved_index", "simplify_database",
+    "load_dataframe",
+    "load_catalog",
+    "prepare_inputs",
+    "fit_forest",
+    "predict_forest",
+    "benchmark_regressors",
+    "fit_index",
+    "predict_index",
+    "prune_saved_index",
+    "simplify_database",
 ]
 
 

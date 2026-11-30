@@ -9,7 +9,7 @@ import pandas as pd
 from scipy.stats import pearsonr, spearmanr
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from sklearn.model_selection import GroupKFold
-from .defaults import TARGET
+from confoundry.ocean.defaults import TARGET
 
 __all__ = [
     "split_data",

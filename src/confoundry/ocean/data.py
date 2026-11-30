@@ -1,7 +1,7 @@
 """Read-only pandas access to gathered measurements and source metadata."""
 
 import duckdb
-from .defaults import DEFAULT_DATABASE, DEFAULT_CATALOG
+from confoundry.ocean.defaults import DEFAULT_DATABASE, DEFAULT_CATALOG
 
 
 def load_dataframe(

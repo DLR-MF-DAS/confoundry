@@ -1,37 +1,29 @@
-#!/usr/bin/env python3
-"""Run a safe residualized 2025 causal holdout validation.
+"""Stage rasters, residualize with training-only fits, and validate saved graphs.
 
-This script deliberately avoids ``confoundry.gather`` because that command
-replaces the default ARD table.  Instead it builds a staged ARD database,
-residualizes that staged data, writes a staged residualized config, and runs
-the holdout validator against the existing pre-2025 graph database.
+Composition calls domain functions directly; it does not spawn another CLI.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 import json
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-import click
 import duckdb
 import pandas as pd
 import yaml
 from tqdm.contrib.concurrent import process_map
 
-from confoundry.analysis_helpers import write_dataframe_table
-from confoundry.causal_holdout_validation import shift_year_month, target_shift
-from confoundry.future_ndvi_prediction import (
-    ensure_validation_sources,
-)
-from confoundry.gather import (
+from confoundry._io import write_dataframe_table
+from confoundry.validation.holdout import shift_year_month, target_shift
+from confoundry.prediction.ndvi import ensure_validation_sources
+from confoundry.data.ingestion import (
     assemble_data_frame,
     assemble_timeseries_paths_from_db,
 )
-from confoundry.residualize_timeseries import (
+from confoundry.causal.residualization import (
     configured_variables,
     residualize_dataframe,
     write_residual_config,
@@ -334,7 +326,7 @@ def run_residualized_holdout(options: ResidualizedHoldoutOptions) -> Path:
                 target_months=requested_months,
                 download_if_missing=True,
             )
-        except click.ClickException as exc:
+        except ValueError as exc:
             print(f"Download/source warning: {exc}", file=sys.stderr)
 
     missing_examples = first_catalog_file_failures(
@@ -465,31 +457,20 @@ def run_residualized_holdout(options: ResidualizedHoldoutOptions) -> Path:
         experiment_dir / f"causal_holdout_{year}_residualized",
     )
 
-    command = [
-        sys.executable,
-        "-m",
-        "confoundry.causal_holdout_validation",
-        "-c",
-        str(residualized_config),
-        "--evaluation-year",
-        str(year),
-        "--training-end-year",
-        str(training_end_year),
-        "--graph-training-max-year",
-        str(training_end_year),
-        "--min-train-samples",
-        str(validation_min_train_samples),
-        "-o",
-        str(output_dir),
-    ]
-    for month in usable_months:
-        command.extend(["--observed-target-month", str(month)])
+    from confoundry.validation.holdout import validate_holdout
 
-    print("Running validation:")
-    print(" ".join(command))
+    print("Running validation...")
     try:
-        subprocess.run(command, check=True)
-    except subprocess.CalledProcessError:
+        validate_holdout(
+            residualized_config,
+            evaluation_years=(year,),
+            observed_target_months=tuple(usable_months),
+            training_end_year=training_end_year,
+            graph_training_max_year=training_end_year,
+            min_train_samples=validation_min_train_samples,
+            output_dir=output_dir,
+        )
+    except (ValueError, OSError):
         print_validation_diagnostics(output_dir)
         raise
 

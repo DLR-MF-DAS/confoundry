@@ -10,19 +10,15 @@ df = data.load_table("measurements.duckdb", "norwegian_ocean")
 ```
 """
 
+from confoundry._lazy import resolve
+from typing import TYPE_CHECKING
+
+
 from pathlib import Path
 from typing import Sequence, TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .remote_dataframe import fetch_dataframe, inspect_remote_database
-
-__all__ = [
-    "load_table",
-    "download",
-    "gather_catalog",
-    "fetch_dataframe",
-    "inspect_remote_database",
-]
+    from confoundry.data.remote import fetch_dataframe, inspect_remote_database
 
 
 def load_table(
@@ -51,7 +47,7 @@ def download(config_path: str | Path = "config.yaml"):
     Requires source credentials where applicable. The YAML determines region,
     dates, enabled downloaders, destination files and catalogue database.
     """
-    from .download_to_db import download_from_config
+    from confoundry.data.downloads import download_from_config
 
     return download_from_config(str(config_path))
 
@@ -77,7 +73,7 @@ def gather_catalog(
     ``bitwise_or``. Dates are inclusive; existing output files are protected.
     Returns the gathering/validation summary. Missing successful files are errors.
     """
-    from .gather_catalog import gather_catalog_to_database
+    from confoundry.data.catalog import gather_catalog_to_database
 
     return gather_catalog_to_database(
         database,
@@ -94,9 +90,55 @@ def gather_catalog(
     )
 
 
-def __getattr__(name):
-    if name in ("fetch_dataframe", "inspect_remote_database"):
-        from . import remote_dataframe
+def sample_rasters(files, reference: str, *, year: int, month: int):
+    """Return one month's raster values as a pandas DataFrame.
 
-        return getattr(remote_dataframe, name)
-    raise AttributeError(name)
+    ``files`` maps variable names to raster paths; ``reference`` selects the
+    original grid. Nodata becomes NaN and raster scale/offset metadata is applied.
+    The frame includes original row/column indices, coordinates and seasonal
+    sine/cosine. Source rasters are closed before returning.
+    """
+    from confoundry.data.ingestion import assemble_data_frame
+
+    if not 1 <= month <= 12:
+        raise ValueError("month must be between 1 and 12")
+    if reference not in files:
+        raise ValueError(f"Reference variable {reference!r} is absent from files")
+    return assemble_data_frame((year, month, reference, files))
+
+
+_EXPORTS = {
+    "gather_from_config": ("data.ingestion", "gather_from_config"),
+    "assemble_timeseries": ("data.ingestion", "assemble_timeseries"),
+    "export_window": ("data.samples", "export_window"),
+    "fetch_dataframe": ("data.remote", "fetch_dataframe"),
+    "inspect_remote_database": ("data.remote", "inspect_remote_database"),
+    "save_geotiff": ("data.rasters", "save_geotiff"),
+}
+__all__ = [
+    "load_table",
+    "download",
+    "gather_catalog",
+    "fetch_dataframe",
+    "inspect_remote_database",
+    "gather_from_config",
+    "assemble_timeseries",
+    "sample_rasters",
+    "export_window",
+    "save_geotiff",
+]
+
+
+def __getattr__(name):
+    return resolve(name, _EXPORTS)
+
+
+if TYPE_CHECKING:
+    from confoundry.data.ingestion import gather_from_config as gather_from_config
+    from confoundry.data.ingestion import assemble_timeseries as assemble_timeseries
+    from confoundry.data.samples import export_window as export_window
+    from confoundry.data.remote import fetch_dataframe as fetch_dataframe
+    from confoundry.data.remote import (
+        inspect_remote_database as inspect_remote_database,
+    )
+    from confoundry.data.rasters import save_geotiff

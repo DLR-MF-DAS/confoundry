@@ -2,32 +2,45 @@
 
 import importlib
 import sys
+from ._registry import WORKFLOWS
 
 _COMMANDS = {
     "ocean": {
-        "load": "commands:measurements_main",
-        "catalog": "commands:catalog_main",
-        "forest": "commands:forest_main",
-        "benchmark": "commands:benchmark_main",
-        "kan": "commands:kan_main",
-        "prune": "commands:pruning_main",
-        "simplify": "simplify_ocean:main",
+        "load": "_cli.ocean:measurements_main",
+        "catalog": "_cli.ocean:catalog_main",
+        "forest": "_cli.ocean:forest_main",
+        "benchmark": "_cli.ocean:benchmark_main",
+        "kan": "_cli.ocean:kan_main",
+        "prune": "_cli.ocean:pruning_main",
+        "simplify": "_cli.argparse:simplify_ocean",
     },
     "report": {
-        "atlas": "commands:atlas_main",
-        "variables": "commands:variables_main",
-        "summary": "commands:summary_main",
+        "atlas": "_cli.ocean:atlas_main",
+        "variables": "_cli.ocean:variables_main",
+        "summary": "_cli.ocean:summary_main",
     },
     "validate": {
-        "real": "commands:real_holdout_main",
-        "residualized": "commands:residualized_holdout_main",
+        "real": "_cli.ocean:real_holdout_main",
+        "residualized": "_cli.ocean:residualized_holdout_main",
     },
-    "download": "download_to_db:main",
-    "gather": "gather:main",
-    "residualize": "residualize_timeseries:residualize_timeseries",
-    "discover": "per_pixel_graph_discovery:graph_discovery",
-    "remote": "remote_dataframe:main",
 }
+
+for _legacy, _command, _module, _function, _group, _adapter, _path in WORKFLOWS:
+    _branch = _COMMANDS
+    _parts = _path.split()
+    for _part in _parts[:-1]:
+        _branch = _branch.setdefault(_part, {})
+    _branch[_parts[-1]] = f"_cli.{_group}:{_adapter}"
+
+# Domain-oriented aliases for the original top-level commands.
+_COMMANDS.setdefault("data", {}).update(
+    download=_COMMANDS["download"],
+    gather=_COMMANDS["gather"],
+    remote=_COMMANDS["remote"],
+)
+_COMMANDS.setdefault("causal", {}).update(
+    discover=_COMMANDS["discover"], residualize=_COMMANDS["residualize"]
+)
 
 
 def main(argv=None):

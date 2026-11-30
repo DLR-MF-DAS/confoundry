@@ -15,9 +15,9 @@ from sklearn.impute import SimpleImputer
 from sklearn.metrics import r2_score
 from sklearn.pipeline import make_pipeline
 
-from .features import prepare_inputs, eligible_features
-from .defaults import DEFAULT_DATABASE, TARGET, ROOT
-from .evaluation import month_folds, association_interval
+from confoundry.ocean.features import prepare_inputs, eligible_features
+from confoundry.ocean.defaults import DEFAULT_DATABASE, TARGET, ROOT
+from confoundry.ocean.evaluation import month_folds, association_interval
 
 OUT = ROOT / "data/norwegian_ocean/variable_report"
 PDF = ROOT / "output/pdf/plankton_variable_report.pdf"

@@ -19,9 +19,14 @@ from sklearn.impute import SimpleImputer
 from sklearn.metrics import r2_score
 from sklearn.pipeline import make_pipeline
 
-from .defaults import DEFAULT_DATABASE, ROOT, TARGET
-from .features import choose_environmental_features
-from .evaluation import metrics, split_data, original_predictions, bootstrap_r2
+from confoundry.ocean.defaults import DEFAULT_DATABASE, ROOT, TARGET
+from confoundry.ocean.features import choose_environmental_features
+from confoundry.ocean.evaluation import (
+    metrics,
+    split_data,
+    original_predictions,
+    bootstrap_r2,
+)
 
 
 def candidates(seed):

@@ -8,7 +8,7 @@ import re
 import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
-from .defaults import TARGET
+from confoundry.ocean.defaults import TARGET
 
 __all__ = [
     "prepare_inputs",

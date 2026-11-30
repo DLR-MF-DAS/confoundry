@@ -32,15 +32,18 @@ from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 from tqdm.auto import tqdm
 from tqdm.contrib.concurrent import process_map
 
-from confoundry.causal_holdout_validation import (
+from confoundry.validation.holdout import (
     graph_target_effect_coefficients,
     shift_year_month,
     target_shift,
 )
-from confoundry.gather import assemble_data_frame, assemble_timeseries_paths_from_db
-from confoundry.landcover_helpers import load_graph_rows
-from confoundry.per_pixel_graph_discovery import get_pixel_window_group, parse_columns
-from confoundry.residualize_timeseries import (
+from confoundry.data.ingestion import (
+    assemble_data_frame,
+    assemble_timeseries_paths_from_db,
+)
+from confoundry.data.landcover import load_graph_rows
+from confoundry.causal.discovery import get_pixel_window_group, parse_columns
+from confoundry.causal.residualization import (
     configured_variables,
     residualize_dataframe,
 )

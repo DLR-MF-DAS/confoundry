@@ -1,4 +1,4 @@
-"""Explicit, staged causal holdout workflows.
+"""Causal holdouts, synthetic VAR recovery, and independent land-cover validation.
 
 ```python
 from confoundry.validation import RealHoldoutOptions, validate_real_holdout
@@ -14,23 +14,60 @@ They can perform substantial raster I/O; inspect the options before running.
 The residualized workflow supports ``no_download=True`` for local-only runs.
 """
 
+from typing import TYPE_CHECKING
+
+
 from importlib import import_module
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from .real import RealHoldoutOptions, validate_real_holdout
-    from .residualized import ResidualizedHoldoutOptions, run_residualized_holdout
+    from confoundry.validation.real import RealHoldoutOptions, validate_real_holdout
+    from confoundry.validation.residualized import (
+        ResidualizedHoldoutOptions,
+        run_residualized_holdout,
+    )
 
+
+from confoundry._lazy import resolve
+
+_EXPORTS = {
+    "validate_holdout": ("validation.holdout", "validate_holdout"),
+    "validate_landcover": ("validation.landcover", "validate_landcover"),
+    "validate_synthetic": ("validation.synthetic", "validate_synthetic"),
+    "RealHoldoutOptions": ("validation.real", "RealHoldoutOptions"),
+    "validate_real_holdout": ("validation.real", "validate_real_holdout"),
+    "ResidualizedHoldoutOptions": (
+        "validation.residualized",
+        "ResidualizedHoldoutOptions",
+    ),
+    "run_residualized_holdout": ("validation.residualized", "run_residualized_holdout"),
+}
 __all__ = [
     "RealHoldoutOptions",
     "validate_real_holdout",
     "ResidualizedHoldoutOptions",
     "run_residualized_holdout",
+    "validate_holdout",
+    "validate_landcover",
+    "validate_synthetic",
 ]
 
 
 def __getattr__(name):
-    if name in __all__:
-        module = "real" if name in __all__[:2] else "residualized"
-        return getattr(import_module(f".{module}", __name__), name)
-    raise AttributeError(name)
+    return resolve(name, _EXPORTS)
+
+
+if TYPE_CHECKING:
+    from confoundry.validation.holdout import validate_holdout as validate_holdout
+    from confoundry.validation.landcover import validate_landcover as validate_landcover
+    from confoundry.validation.synthetic import validate_synthetic as validate_synthetic
+    from confoundry.validation.real import RealHoldoutOptions as RealHoldoutOptions
+    from confoundry.validation.real import (
+        validate_real_holdout as validate_real_holdout,
+    )
+    from confoundry.validation.residualized import (
+        ResidualizedHoldoutOptions as ResidualizedHoldoutOptions,
+    )
+    from confoundry.validation.residualized import (
+        run_residualized_holdout as run_residualized_holdout,
+    )

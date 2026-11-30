@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Confoundry · Earth observation, from data to evidence</title>
-<meta name="description" content="The Confoundry Python API: gather Earth-observation data, analyze causal structure, fit plankton models and create scientific reports.">
+<meta name="description" content="The Confoundry Python API: gather Earth-observation data, analyze causal structure, evaluate interventions, validate models and create scientific reports.">
 <link rel="stylesheet" href="style.css">
 <main>
 <nav><a href="index.html">Confoundry</a><a href="api/confoundry.html">API reference</a><a href="guides/index.html">Scientific guides</a><a href="architecture.html">Architecture & migration</a><a href="https://github.com/DLR-MF-DAS/confoundry">GitHub</a></nav>
@@ -10,19 +10,40 @@
 <h1>From raster data<br>to reproducible evidence.</h1>
 <p class="lead">Gather measurements, analyze causal structure, fit interpretable models, and explore the observations through one library.</p>
 <div class="links"><a href="#quickstart">Start in Python →</a><a href="#commands">Use the command line →</a></div>
-<h2>One API, five domains</h2>
+<h2>The complete workflow, nine domains</h2>
 <div class="grid">
-<section class="card"><h3>Data</h3><code>confoundry.data</code><p>Read DuckDB tables, download source data, gather raster catalogues and fetch remote dataframes.</p><a href="api/confoundry/data.html">Data API →</a></section>
-<section class="card"><h3>Causal analysis</h3><code>confoundry.causal</code><p>Remove season/trend, discover per-pixel graphs and estimate effects with established scientific routines.</p><a href="api/confoundry/causal.html">Causal API →</a></section>
-<section class="card"><h3>Ocean models</h3><code>confoundry.ocean</code><p>Load plankton measurements, build environmental predictors, train forests or KANs, and reuse saved models.</p><a href="api/confoundry/ocean.html">Ocean API →</a></section>
-<section class="card"><h3>Reports</h3><code>confoundry.reports</code><p>Create pixel explorers, data atlases, variable diagnostics and model comparisons with explicit output paths.</p><a href="api/confoundry/reports.html">Reports API →</a></section>
-<section class="card"><h3>Validation</h3><code>confoundry.validation</code><p>Run staged causal holdout workflows with explicit options. Separate contemporaneous prediction from temporal transfer.</p><a href="api/confoundry/validation.html">Validation API →</a></section>
+<section class="card"><h3>Data</h3><code>confoundry.data</code><p>Read measurements, download sources, gather raster catalogues, fetch remote tables and align covariates.</p><a href="api/confoundry/data.html">Data API →</a></section>
+<section class="card"><h3>Source providers</h3><code>confoundry.downloaders</code><p>Reusable downloader protocol and adapters for ERA5, SPEI, MODIS NDVI, ESA CCI land cover, and ECIRA.</p><a href="api/confoundry/downloaders.html">Source providers API →</a></section>
+<section class="card"><h3>Causal analysis</h3><code>confoundry.causal</code><p>Residualization, FCI, DirectLiNGAM, VAR-LiNGAM, diagnostics, effects, interventions, and process attribution.</p><a href="api/confoundry/causal.html">Causal analysis API →</a></section>
+<section class="card"><h3>Graph analysis</h3><code>confoundry.graphs</code><p>Group common structures, cluster adjacency features, order graphs, and specify prior knowledge.</p><a href="api/confoundry/graphs.html">Graph analysis API →</a></section>
+<section class="card"><h3>Prediction</h3><code>confoundry.prediction</code><p>Evaluate future NDVI anomalies using graph features and environmental baselines with spatial validation.</p><a href="api/confoundry/prediction.html">Prediction API →</a></section>
+<section class="card"><h3>Environmental context</h3><code>confoundry.stratification</code><p>Compare model results across land-cover classes, aridity gradients, and irrigation using independent covariates.</p><a href="api/confoundry/stratification.html">Environmental context API →</a></section>
+<section class="card"><h3>Validation</h3><code>confoundry.validation</code><p>Run causal holdouts, staged-data experiments, synthetic VAR recovery, and land-cover validation.</p><a href="api/confoundry/validation.html">Validation API →</a></section>
+<section class="card"><h3>Ocean models</h3><code>confoundry.ocean</code><p>Load plankton measurements, construct predictors, fit forests or KANs, and reuse saved models.</p><a href="api/confoundry/ocean.html">Ocean models API →</a></section>
+<section class="card"><h3>Scientific reports</h3><code>confoundry.reports</code><p>Create raster views, diagnostic reports, effect maps, publication populations, pixel explorers, and data atlases.</p><a href="api/confoundry/reports.html">Scientific reports API →</a></section>
 </div>
 <h2 id="quickstart">Start with the observations</h2>
 <pre><code>git clone https://github.com/DLR-MF-DAS/confoundry.git
 cd confoundry
 uv sync</code></pre>
 <p>Confoundry installs as a regular package. Data files are supplied separately. Run this example from your project directory, or pass absolute paths.</p>
+<pre><code>from confoundry import data, causal, reports
+
+frame = data.load_table("drought_ard.duckdb", "drought")
+residuals, fitted_models = causal.residualize(
+    frame, ["precipitation", "ndvi"], fit_end_year=2020,
+)
+
+# Run configured database workflows without invoking a command line.
+graphs = causal.discover_graphs(
+    "drought.yaml", bootstrap_samples=200, workers=4,
+    output_db="output/graphs.duckdb",
+)
+effects, dominance = causal.analyze_direct_effects(
+    "drought.yaml", target="ndvi", jobs=4,
+)</code></pre>
+<p>Explore the <a href="guides/library.html">Python workflow guide</a> for ingestion, residualization, VAR effects, graph organization, validation, prediction, and stratification. The <a href="architecture.html">migration map</a> connects every legacy module command to its Python API.</p>
+<h2>Ocean analysis uses the same library</h2>
 <pre><code>from confoundry import ocean, reports
 
 database = "data/norwegian_ocean/norwegian_ocean_monthly_simplified.duckdb"
@@ -53,6 +74,12 @@ from confoundry.ocean.evaluation import split_data, month_folds</code></pre>
 <p>See the <a href="api/confoundry/ocean/features.html">feature API</a>, <a href="api/confoundry/ocean/evaluation.html">evaluation API</a>, and <a href="guides/index.html">scientific workflow guides</a> for assumptions and data contracts.</p>
 <h2 id="commands">The same library, from the terminal</h2>
 <pre><code>uv run confoundry --help
+uv run confoundry causal discover --help
+uv run confoundry causal var-interventions --help
+uv run confoundry graph cluster --help
+uv run confoundry stratify irrigation --help
+uv run confoundry validate synthetic --help
+uv run confoundry predict ndvi --help
 uv run confoundry ocean load --map
 uv run confoundry report atlas --output output/atlas
 uv run confoundry report variables --output output/variables --pdf output/variables.pdf
@@ -62,6 +89,6 @@ uv run confoundry discover --help</code></pre>
 <p>For KAN training, install the optional extra:</p>
 <pre><code>uv sync --extra kan
 uv run --extra kan confoundry ocean kan --output output/kan</code></pre>
-<p>Existing <code>scripts/*.py</code> commands and <code>python -m confoundry.&lt;workflow&gt;</code> commands remain available. Interactive loaders still leave <code>df</code> in <code>python -i</code> sessions. Existing fitted output directories are protected from overwrite.</p>
+<p>Existing <code>scripts/*.py</code> commands and <code>python -m confoundry.&lt;workflow&gt;</code> commands remain available. Interactive loaders still leave <code>df</code> in <code>python -i</code> sessions. Output behavior is documented per workflow; some workflows update named result tables.</p>
 <footer>Confoundry · DLR-MF-DAS · Documentation generated from the public Python API. Model predictions and discovered associations are not, by themselves, causal evidence.</footer>
 </main></html>

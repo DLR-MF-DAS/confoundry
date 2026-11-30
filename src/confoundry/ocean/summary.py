@@ -17,8 +17,8 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.lines import Line2D
 
-from .defaults import ROOT, DEFAULT_DATABASE, TARGET
-from .evaluation import split_data
+from confoundry.ocean.defaults import ROOT, DEFAULT_DATABASE, TARGET
+from confoundry.ocean.evaluation import split_data
 
 BASE = ROOT / "data/norwegian_ocean"
 OUT = BASE / "plankton_summary"

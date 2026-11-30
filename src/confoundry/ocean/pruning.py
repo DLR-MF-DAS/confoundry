@@ -14,7 +14,7 @@ import duckdb
 import numpy as np
 import pandas as pd
 
-from .kan import (
+from confoundry.ocean.kan import (
     TARGET,
     correlation_interval,
     evaluate_polynomial,

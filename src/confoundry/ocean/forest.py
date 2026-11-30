@@ -16,9 +16,14 @@ from sklearn.model_selection import ParameterSampler
 from sklearn.pipeline import make_pipeline
 from sklearn.metrics import r2_score
 
-from .defaults import ROOT, DEFAULT_DATABASE, TARGET
-from .features import prepare_inputs, eligible_features
-from .evaluation import metrics, bootstrap_r2, original_predictions, forward_folds
+from confoundry.ocean.defaults import ROOT, DEFAULT_DATABASE, TARGET
+from confoundry.ocean.features import prepare_inputs, eligible_features
+from confoundry.ocean.evaluation import (
+    metrics,
+    bootstrap_r2,
+    original_predictions,
+    forward_folds,
+)
 
 
 def predict_forest(frame: pd.DataFrame, model_path: str | Path) -> np.ndarray:

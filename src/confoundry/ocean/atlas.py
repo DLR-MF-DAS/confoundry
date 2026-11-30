@@ -11,8 +11,8 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.backends.backend_pdf import PdfPages
-from .features import prepare_inputs
-from .defaults import DEFAULT_DATABASE, TARGET, ROOT
+from confoundry.ocean.features import prepare_inputs
+from confoundry.ocean.defaults import DEFAULT_DATABASE, TARGET, ROOT
 
 OUT = ROOT / "data/norwegian_ocean/data_atlas"
 TEAL, INK, MUTED = "#087f8c", "#193642", "#526b77"

@@ -6,13 +6,18 @@ Start with the domain APIs:
 - `confoundry.causal`: residualize time series, discover graphs, estimate effects.
 - `confoundry.ocean`: load pixel measurements, construct predictors, fit models.
 - `confoundry.reports`: maps, data atlases, variable diagnostics, model summaries.
-- `confoundry.validation`: staged causal holdout workflows.
+- `confoundry.validation`: causal holdouts, synthetic recovery, land-cover validation.
+- `confoundry.graphs`: signatures, grouping, clustering, ordering and prior knowledge.
+- `confoundry.prediction`: held-out-year NDVI anomaly prediction.
+- `confoundry.stratification`: land-cover, aridity and irrigation comparisons.
+- `confoundry.downloaders`: source-provider classes and the shared protocol.
 
 Install the project with ``uv sync``. Use ``confoundry --help`` or
 ``python -m confoundry --help`` for command equivalents. Existing module commands
 and scripts remain compatibility entry points. Defaults refer to the current
 working directory; library functions accept explicit paths and never parse argv.
 """
+
 from importlib import import_module
 from importlib.metadata import PackageNotFoundError, version
 
@@ -21,7 +26,17 @@ try:
 except PackageNotFoundError:
     __version__ = "0.2.3"
 
-__all__ = ["data", "causal", "ocean", "reports", "validation"]
+__all__ = [
+    "data",
+    "causal",
+    "graphs",
+    "prediction",
+    "stratification",
+    "ocean",
+    "reports",
+    "validation",
+    "downloaders",
+]
 
 
 def __getattr__(name):

@@ -10,18 +10,48 @@ import importlib
 from html import escape
 from pathlib import Path
 import re
+from ._registry import WORKFLOWS, MODULES as MIGRATED_MODULES
 
 MODULES = (
     "confoundry",
     "confoundry.data",
+    "confoundry.data.rasters",
     "confoundry.causal",
     "confoundry.ocean",
     "confoundry.reports",
     "confoundry.validation",
+    "confoundry.graphs",
+    "confoundry.prediction",
+    "confoundry.stratification",
+    "confoundry.downloaders",
     "confoundry.ocean.features",
     "confoundry.ocean.evaluation",
 )
+MODULES = tuple(
+    dict.fromkeys(
+        (
+            *MODULES,
+            *(
+                f"confoundry.{name}"
+                for name in MIGRATED_MODULES.values()
+                if not name.startswith("_")
+            ),
+            *(
+                f"confoundry.downloaders.{name}"
+                for name in (
+                    "downloader",
+                    "era5",
+                    "spei",
+                    "modis_ndvi",
+                    "esacci_landcover",
+                    "ecira",
+                )
+            ),
+        )
+    )
+)
 GUIDES = (
+    "library",
     "residualization",
     "per_pixel_varlingam",
     "per_pixel_directlingam_interventions",
@@ -68,6 +98,32 @@ def build_documentation(
         (output / asset).write_text(
             (source / "site" / asset).read_text(), encoding="utf-8"
         )
+    migration_rows = []
+    for legacy, old_name, module, function, group, adapter, command in WORKFLOWS:
+        api = (
+            f"confoundry.{module}.{function}"
+            if function
+            else (
+                "confoundry.data.fetch_dataframe"
+                if legacy == "remote_dataframe"
+                else "confoundry.ocean.simplify_database"
+            )
+        )
+        link = f"api/confoundry/{module.replace('.', '/')}.html"
+        if function:
+            link += f"#{function}"
+        migration_rows.append(
+            f"<tr><td><code>{escape(legacy)}</code></td>"
+            f'<td><a href="{link}"><code>{escape(api)}</code></a></td>'
+            f"<td><code>confoundry {escape(command)}</code></td></tr>"
+        )
+    architecture = output / "architecture.html"
+    architecture.write_text(
+        architecture.read_text().replace(
+            "<!-- WORKFLOW_ROWS -->", "\n".join(migration_rows)
+        ),
+        encoding="utf-8",
+    )
     guides = output / "guides"
     guides.mkdir(exist_ok=True)
     links = []

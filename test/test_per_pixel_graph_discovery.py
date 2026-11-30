@@ -226,7 +226,7 @@ def test_parse_columns_rejects_duplicate_labels():
         {"name": "x", "shift": 1},
     ]
 
-    with pytest.raises(click.BadParameter, match="Duplicate derived column: x"):
+    with pytest.raises(ValueError, match="Duplicate derived column: x"):
         gd.parse_columns(df, ["row", "col"], ["year", "month"], column_specs)
 
 
@@ -241,7 +241,7 @@ def test_parse_columns_rejects_missing_data_column():
         }
     )
 
-    with pytest.raises(click.BadParameter, match="Missing data column: y"):
+    with pytest.raises(ValueError, match="Missing data column: y"):
         gd.parse_columns(
             df,
             ["row", "col"],

@@ -1,48 +1,41 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Architecture and migration · Confoundry</title><link rel="stylesheet" href="style.css">
-<main class="guide"><nav><a href="index.html">Confoundry</a><a href="api/confoundry.html">API reference</a><a href="guides/index.html">Scientific guides</a></nav>
-<div class="eyebrow">Library architecture</div><h1>Reusable workflows.<br>Thin commands.</h1>
-<p class="lead">Scientific functions accept dataframes, paths or explicit options. Command adapters parse arguments and call those functions.</p>
+<main class="guide"><nav><a href="index.html">Confoundry</a><a href="api/confoundry.html">API reference</a><a href="guides/library.html">Python workflow guide</a></nav>
+<div class="eyebrow">Whole-library architecture</div><h1>One implementation.<br>Python and CLI entry points.</h1>
+<p class="lead">Downloading, raster ingestion, drought causality, ocean models, graph analysis, interventions, validation, stratification, prediction, and reports share a library architecture.</p>
 <pre><code>src/confoundry/
-  data.py                 # General data access and gathering API
-  causal.py               # DataFrame-first causal API
-  reports.py              # Map / atlas / report API
-  ocean/
-    data.py               # Read-only measurement and catalogue loading
-    features.py           # Shared environmental transformations and selection
-    evaluation.py         # Splits, scores and month-block uncertainty
-    maps.py               # Interactive pixel explorer; bundled HTML template
-    forest.py             # Forest fitting and saved-model prediction
-    benchmark.py          # Tree-model comparison
-    kan.py, pruning.py    # KAN fitting, exact polynomial export and pruning
-    atlas.py              # Data-only visual atlas
-    variables.py          # Contemporaneous variable report
-    summary.py            # Existing-model overview
-  validation/             # Explicit staged causal holdout workflows
-  commands.py             # Backward-compatible argument adapters
-  cli.py                  # Lazy unified command dispatcher
-scripts/                  # Compatibility entry points only</code></pre>
-<h2>Migrate imports, not scientific assumptions</h2>
-<div class="table-scroll"><table><thead><tr><th>Previously</th><th>Public API</th></tr></thead><tbody>
-<tr><td><code>load_norwegian_ocean_measurements.py</code></td><td><code>ocean.load_dataframe(database)</code></td></tr>
-<tr><td><code>load_norwegian_ocean.py</code></td><td><code>ocean.load_catalog(database)</code></td></tr>
-<tr><td><code>tune_plankton_forest.py</code></td><td><code>ocean.fit_forest(database, output=...)</code></td></tr>
-<tr><td><code>benchmark_plankton_regression.py</code></td><td><code>ocean.benchmark_regressors(database, output=...)</code></td></tr>
-<tr><td><code>fit_plankton_index.py</code></td><td><code>ocean.fit_index(database, output=...)</code></td></tr>
-<tr><td><code>prune_plankton_index.py</code></td><td><code>ocean.prune_saved_index(database, model, output)</code></td></tr>
-<tr><td><code>visualize_ocean_data.py</code></td><td><code>reports.create_atlas(database, output=...)</code></td></tr>
-<tr><td><code>report_plankton_variables.py</code></td><td><code>reports.report_variables(database, output=..., pdf=...)</code></td></tr>
-<tr><td><code>visualize_plankton_summary.py</code></td><td><code>reports.summarize_models(database, results=..., output=...)</code></td></tr>
-<tr><td>Holdout runner scripts</td><td><code>validation.validate_real_holdout(options)</code><br><code>validation.run_residualized_holdout(options)</code></td></tr>
+  data/             # Tables, downloads, ingestion, catalogues, remote access, covariates
+  downloaders/      # Provider classes and shared downloader protocol
+  causal/           # Residualization, FCI / LiNGAM, diagnostics, effects, interventions
+  graphs/           # Grouping, clustering, ordering, prior knowledge
+  prediction/       # Future NDVI experiments and graph/environmental baselines
+  stratification/   # Land-cover, aridity, and irrigation analyses
+  validation/       # Holdouts, synthetic VAR validation, land-cover validation
+  ocean/            # Measurements, features, forests, benchmarks, KANs
+  reports/          # Maps, diagnostics, raster plots, publication outputs, ocean reports
+  _cli/             # Argument definitions and command presentation
+  commands.py       # Compatibility import for _cli/ocean.py
+  _io.py            # Shared table and file helpers
+  _registry.py      # Explicit workflow / compatibility / documentation map
+  _compat.py        # Forward legacy module imports to canonical implementations
+scripts/            # Minimal compatibility entry points</code></pre>
+<h2>How to call the library</h2>
+<p>Import a domain such as <code>from confoundry import causal</code>, then call its documented functions. Advanced algorithms and result types live in the submodule references. Functions accept explicit arguments; they do not parse process arguments or invoke Confoundry command-line programs. Existing scientific defaults and output formats are retained.</p>
+<p>Dataframe operations return frames or arrays. Database workflows return result frames, summaries, or output paths and also write their configured artifacts. Invalid library inputs raise ordinary Python exceptions. CLI adapters preserve the options and present those errors in the terminal. Library plotting does not display windows unless requested.</p>
+<h2>Output and data contracts</h2>
+<p>Generic table and ocean readers open databases read-only. Workflows that create results write the configured tables and paths. Graph grouping, clustering, ordering, residualization, and publication population preparation can replace named output tables. Aridity, irrigation, and ocean model fits protect existing result directories. Use explicit destinations for experiments; consult each function before selecting an existing database.</p>
+<p>Grid indices, depth aggregation, missing-value handling, monthly alignment, graph orientation, and validation splits are part of the scientific behavior. A good prediction or a discovered association alone does not establish a causal effect. Details are in the scientific guides.</p>
+<h2>Complete command migration map</h2>
+<p>Every legacy module command below remains supported as <code>python -m confoundry.&lt;module&gt;</code>. Its implementation now lives in a domain package. Command options remain available through <code>--help</code>. The table is generated from the same registry used by the unified CLI.</p>
+<div class="table-scroll"><table><thead><tr><th>Legacy module</th><th>Canonical Python function</th><th>Unified command</th></tr></thead><tbody>
+<!-- WORKFLOW_ROWS -->
 </tbody></table></div>
-<h2>Compatibility and scope</h2>
-<p>Script filenames, CLI flags and interactive <code>df</code> remain available. The old <code>confoundry.plankton_index</code> and <code>confoundry.plankton_pruning</code> import paths forward to the new implementations. The existing drought modules remain available; their tested routines are reused by the public causal API rather than rewritten.</p>
-<p>Run <code>uv sync</code> once after pulling this refactor. Scripts now import the installed package rather than adding <code>src/</code> to Python's import path. Default paths are relative to your current working directory. For other working directories or installed wheels, pass explicit database/output paths.</p>
-<p>Library calls return dataframes, metrics dictionaries, output paths or documented result tuples. They never parse process arguments. Importing the package does not launch analyses, download data or access a database. KAN's Torch dependency is loaded only when training.</p>
-<h2>Maintaining the project</h2>
-<pre><code>uv run pytest
+<h2>Ocean and staged-holdout scripts</h2>
+<p>The 11 files in <code>scripts/</code> call <code>confoundry.commands</code> adapters. Their implementation is in <code>ocean/</code>, <code>reports/</code>, or <code>validation/</code>. Use <code>confoundry ocean --help</code>, <code>confoundry report --help</code>, and <code>confoundry validate --help</code> to discover commands. Interactive loaders retain the <code>df</code> variable.</p>
+<h2>Development and publication</h2>
+<pre><code>uv sync
+uv run pytest -q
 uv build
-uv run python -m confoundry.documentation --output site
-uv run python -m http.server 8000 --directory site</code></pre>
-<p>The Pages workflow builds the curated API and the explicitly listed scientific guides. It publishes documentation only: data, generated scientific reports, local drafts and credentials are excluded. Pull requests build documentation without deploying; main-branch changes deploy after the package/API checks pass.</p>
-<footer><a href="https://github.com/DLR-MF-DAS/confoundry">Source and issue tracker</a></footer></main></html>
+uv run python -W error::UserWarning -m confoundry.documentation --output site</code></pre>
+<p>GitHub Actions tests the package, builds the distribution, builds these pages, and deploys changes on <code>main</code>. The documentation builder publishes an explicit set of API modules and guides. It does not publish local databases, model files, scientific reports, credentials, or literature drafts. Repository guidance is recorded in <a href="https://github.com/DLR-MF-DAS/confoundry/blob/main/AGENTS.md">AGENTS.md</a>.</p>
+</main></html>
