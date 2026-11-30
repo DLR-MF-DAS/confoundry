@@ -21,6 +21,7 @@ def test_depth_means_plankton_sum_and_pixel_time_filter(tmp_path):
     for i, name in enumerate(PLANKTON):
         frame[name] = [float(i + 1), 0., 1., 1.]
     frame.loc[3, PLANKTON[0]] = None
+    frame.loc[0, PLANKTON[0]] = 0.  # An individual feeding group can be absent.
     catalog = pd.DataFrame({'data_source': ['CMEMS'] * 3 + ['DIVE_CHLA'],
                             'variable_name': ['thetao_depth_1m', 'thetao_depth_10m',
                                               'thetao_depth_10.1m', 'chl_13p99m']})
@@ -35,12 +36,13 @@ def test_depth_means_plankton_sum_and_pixel_time_filter(tmp_path):
     with duckdb.connect(str(output), read_only=True) as con:
         df = con.execute('SELECT * FROM norwegian_ocean ORDER BY time').fetchdf()
         recipe = json.loads(con.execute('SELECT settings FROM preprocessing_metadata').fetchone()[0])
-    assert df.plankton_abundance.tolist() == [15., 0., 5.]
-    assert df.thetao.iloc[:2].tolist() == [3., 8.]
-    assert pd.isna(df.thetao.iloc[2])
-    assert df.chl_13p99m.tolist() == [5.] * 3
+    assert df.plankton_abundance.tolist() == [14., 5.]
+    assert df.thetao.iloc[0] == 3.
+    assert pd.isna(df.thetao.iloc[1])
+    assert df.chl_13p99m.tolist() == [5.] * 2
     assert not any('_depth_' in col or col.startswith('abundance_') for col in df.columns)
-    assert report['rows'] == 3
+    assert report['rows'] == 2
+    assert recipe['zero_abundance_is_missing'] is True
     assert recipe['excluded_deep_columns'] == ['thetao_depth_10.1m']
     with duckdb.connect(str(source), read_only=True) as con:
         assert con.execute('SELECT count(*) FROM norwegian_ocean').fetchone()[0] == 4

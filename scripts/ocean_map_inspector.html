@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Norwegian Ocean · Pixel explorer</title>
+<style>
+body { margin: 0; color: #183344; background: #f4f7fa; font: 15px system-ui, sans-serif; }
+main { max-width: 1500px; margin: auto; padding: 20px; }
+section { background: white; padding: 20px; border-radius: 12px; margin: 16px 0; }
+h1 { font-size: 25px; } h2 { font-size: 21px; }
+label { display: inline-block; margin: 8px 20px 8px 0; }
+select, input, button { font: inherit; padding: 8px; max-width: 100%; }
+button { cursor: pointer; } .muted { color: #506575; }
+.scroll { overflow: auto; max-height: 620px; }
+table { border-collapse: separate; border-spacing: 0; font-size: 13px; }
+th, td { padding: 9px 14px; border-bottom: 1px solid #e2e9ee; white-space: nowrap; text-align: right; }
+thead th { position: sticky; top: 0; background: #e9f1f6; z-index: 2; }
+tbody th { position: sticky; left: 0; background: #f4f7fa; text-align: left; }
+thead th:first-child { left: 0; z-index: 3; }
+#series { min-height: 340px; }
+</style>
+<main>
+<h1>Norwegian Ocean · Pixel explorer</h1>
+<p>Click a map point to inspect its measurements, or choose a pixel below.</p>
+<!-- MAP -->
+<section>
+<h2 id="selection">Pixel measurements</h2>
+<label>Pixel <select id="pixel" aria-label="Pixel"></select></label>
+<button id="download">Download this pixel as CSV</button>
+<p id="summary"></p>
+<p class="muted">Details include every retained date within the loaded date range, even when the map shows one month.
+Zero or missing total plankton abundance is excluded. Missing measurements appear as —; gaps between dates have no implied observations.</p>
+<label>Time-series variable <select id="variable" aria-label="Time-series variable"></select></label>
+<div id="series"></div>
+<label>Find a column <input id="filter" type="search" placeholder="e.g. thetao" aria-label="Find a column"></label>
+<p id="count" class="muted"></p>
+<div class="scroll"><table id="records"></table></div>
+</section>
+</main>
+<script>
+const data = /* PIXEL_DATA */;
+const columns = data.columns, pixels = data.pixels;
+const at = name => columns.indexOf(name);
+const pixel = document.getElementById('pixel'), variable = document.getElementById('variable');
+const filter = document.getElementById('filter'), map = document.getElementById('ocean-map');
+const visible = new Set(map.data.flatMap(trace => (trace.customdata || []).map(d => `${d[0]}:${d[1]}`)));
+const keys = Object.keys(pixels).filter(key => visible.has(key));
+function option(select, value, label) {
+  const element = document.createElement('option'); element.value = value; element.textContent = label; select.append(element);
+}
+keys.forEach(key => option(pixel, key, `(${key.replace(':', ', ')}) · ${pixels[key].length} records`));
+columns.filter(name => !['time', 'year', 'month', 'row', 'col', 'x', 'y'].includes(name))
+  .forEach(name => option(variable, name, name));
+variable.value = 'plankton_abundance';
+function cell(row, tag, value) {
+  const element = document.createElement(tag); element.textContent = value; row.append(element);
+}
+function table() {
+  const records = pixels[pixel.value];
+  const table = document.getElementById('records'); table.replaceChildren();
+  const head = table.createTHead().insertRow(); cell(head, 'th', 'Column / date');
+  records.forEach(record => cell(head, 'th', record[at('time')].slice(0, 10)));
+  const body = table.createTBody();
+  const names = columns.filter(name => name !== 'time' && name.toLowerCase().includes(filter.value.toLowerCase()));
+  names.forEach(name => {
+    const row = body.insertRow(); cell(row, 'th', name);
+    records.forEach(record => cell(row, 'td', record[at(name)] ?? '—'));
+  });
+  document.getElementById('count').textContent = `${columns.length} database columns (time in headers) · ${names.length} displayed below · ${records.length} records`;
+}
+function series() {
+  const records = pixels[pixel.value], name = variable.value;
+  Plotly.react('series', [{x: records.map(r => r[at('time')]), y: records.map(r => r[at(name)]),
+    type: 'scatter', mode: 'markers', marker: {size: 9, color: '#197c91'},
+    hovertemplate: '%{x}<br>%{y}<extra></extra>'}],
+    {title: {text: `Pixel (${pixel.value.replace(':', ', ')})`}, xaxis: {title: {text: 'Date'}, type: 'date'},
+     yaxis: {title: {text: name}}, margin: {t: 45, b: 55, l: 85, r: 20}, height: 340},
+    {responsive: true, displaylogo: false});
+}
+function select() {
+  const records = pixels[pixel.value], first = records[0];
+  document.getElementById('selection').textContent = `Pixel (${pixel.value.replace(':', ', ')})`;
+  document.getElementById('summary').textContent = `Longitude ${first[at('x')]}, latitude ${first[at('y')]} · ${records.length} records · ${first[at('time')].slice(0,10)} to ${records.at(-1)[at('time')].slice(0,10)}`;
+  table(); series();
+}
+map.on('plotly_click', event => {
+  const d = event.points[0]?.customdata;
+  if (d && visible.has(`${d[0]}:${d[1]}`)) { pixel.value = `${d[0]}:${d[1]}`; select();
+    document.getElementById('selection').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+});
+pixel.addEventListener('change', select); variable.addEventListener('change', series);
+filter.addEventListener('input', table);
+document.getElementById('download').addEventListener('click', () => {
+  const quote = value => '"' + String(value ?? '').replaceAll('"', '""') + '"';
+  const csv = [columns, ...pixels[pixel.value]].map(row => row.map(quote).join(',')).join('\r\n');
+  const url = URL.createObjectURL(new Blob([csv], {type: 'text/csv;charset=utf-8'}));
+  const a = document.createElement('a'); a.href = url; a.download = `pixel_${pixel.value.replace(':', '_')}.csv`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+if (keys.length) { pixel.value = keys.reduce((a,b) => pixels[a].length >= pixels[b].length ? a : b); select(); }
+</script>
+</html>

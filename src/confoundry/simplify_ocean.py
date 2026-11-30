@@ -1,7 +1,8 @@
 """Simplify gathered ocean measurements at each existing pixel/time row.
 
 CMEMS depth means ignore missing depths and include depths <= 10 m. Plankton
-totals require all five components; zero is an observed value, not missing.
+totals require all five components. Zero total abundance is missing, so those
+pixel/time rows are excluded. Individual groups can be zero when the total is positive.
 Temporal resolution is inherited from the input (no temporal reaggregation).
 """
 
@@ -60,10 +61,11 @@ def simplify_database(database, output, table='norwegian_ocean'):
         for name, depths in groups.items():
             expressions.append('list_avg(list_value(' + ', '.join(map(quote, depths))
                                + ')) AS ' + quote(name))
-        expressions.append('(' + ' + '.join(map(quote, PLANKTON))
-                           + ') AS plankton_abundance')
+        total = '(' + ' + '.join(map(quote, PLANKTON)) + ')'
+        expressions.append(total + ' AS plankton_abundance')
         # A missing trophic group must not silently be interpreted as zero.
         available = ' AND '.join('isfinite(' + quote(c) + ')' for c in PLANKTON)
+        available += ' AND ' + total + ' > 0'
         input_rows = con.execute('SELECT count(*) FROM ' + source).fetchone()[0]
         con.execute('CREATE TABLE ' + quote(table) + ' AS SELECT '
                     + ', '.join(expressions) + ' FROM ' + source + ' WHERE ' + available)
@@ -76,7 +78,8 @@ def simplify_database(database, output, table='norwegian_ocean'):
                       depth_reduction='unweighted mean of available depths <= 10 m at each pixel/time',
                       temporal_reduction='none; inherits existing input time resolution',
                       plankton_columns=list(PLANKTON), plankton_reduction='sum of all five components',
-                      row_filter='all five plankton components finite at this pixel/time; zeros retained')
+                      zero_abundance_is_missing=True,
+                      row_filter='all five components finite and summed abundance > 0 at this pixel/time')
         con.execute('CREATE TABLE preprocessing_metadata (settings JSON)')
         con.execute('INSERT INTO preprocessing_metadata VALUES (?)', [json.dumps(recipe)])
         con.execute('CHECKPOINT')
