@@ -1,66 +1,53 @@
-# .github/workflows/pdoc.yml
-
-name: Publish pdoc documentation
+name: Publish API documentation
 
 on:
   push:
-    branches: ["main"]
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: false
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    name: Build pdoc HTML
-    runs-on: ubuntu-22.04
-
+    runs-on: ubuntu-latest
+    env:
+      MPLBACKEND: Agg
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
         with:
-          python-version: "3.12"
-          cache: "pip"
-
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y graphviz libgraphviz-dev
-
-      - name: Install package
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e .
-
-      - name: Build documentation with pdoc
-        run: |
-          pdoc --math -o site confoundry
-          touch site/.nojekyll
-
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          version: '0.13.7'
+          enable-cache: true
+      - run: uv sync --locked --python 3.12
+      - name: Test library and command compatibility
+        run: uv run pytest -q
+      - name: Build distribution
+        run: uv build
+      - name: Build documentation
+        run: uv run python -W error::UserWarning -m confoundry.documentation --output site
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   deploy:
-    name: Deploy to GitHub Pages
+    if: github.event_name != 'pull_request'
     needs: build
-    runs-on: ubuntu-22.04
-
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
+      - uses: actions/configure-pages@v5
       - name: Deploy documentation
         id: deployment
         uses: actions/deploy-pages@v4

@@ -4,10 +4,12 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
-spec = importlib.util.spec_from_file_location(
-    'ocean_loader', Path(__file__).resolve().parents[1] / 'scripts/load_norwegian_ocean_measurements.py')
-loader = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(loader)
+from confoundry.ocean.data import load_dataframe
+from confoundry.ocean.maps import map_points, create_map, pixel_payload, write_inspectable_map
+from types import SimpleNamespace
+loader = SimpleNamespace(load_dataframe=load_dataframe, map_points=map_points,
+                         create_map=create_map, pixel_payload=pixel_payload,
+                         write_inspectable_map=write_inspectable_map)
 
 
 def test_loader_and_map_exclude_zero_even_from_legacy_database(tmp_path):

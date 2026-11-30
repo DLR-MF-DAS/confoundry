@@ -1,0 +1,48 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Architecture and migration · Confoundry</title><link rel="stylesheet" href="style.css">
+<main class="guide"><nav><a href="index.html">Confoundry</a><a href="api/confoundry.html">API reference</a><a href="guides/index.html">Scientific guides</a></nav>
+<div class="eyebrow">Library architecture</div><h1>Reusable workflows.<br>Thin commands.</h1>
+<p class="lead">Scientific functions accept dataframes, paths or explicit options. Command adapters parse arguments and call those functions.</p>
+<pre><code>src/confoundry/
+  data.py                 # General data access and gathering API
+  causal.py               # DataFrame-first causal API
+  reports.py              # Map / atlas / report API
+  ocean/
+    data.py               # Read-only measurement and catalogue loading
+    features.py           # Shared environmental transformations and selection
+    evaluation.py         # Splits, scores and month-block uncertainty
+    maps.py               # Interactive pixel explorer; bundled HTML template
+    forest.py             # Forest fitting and saved-model prediction
+    benchmark.py          # Tree-model comparison
+    kan.py, pruning.py    # KAN fitting, exact polynomial export and pruning
+    atlas.py              # Data-only visual atlas
+    variables.py          # Contemporaneous variable report
+    summary.py            # Existing-model overview
+  validation/             # Explicit staged causal holdout workflows
+  commands.py             # Backward-compatible argument adapters
+  cli.py                  # Lazy unified command dispatcher
+scripts/                  # Compatibility entry points only</code></pre>
+<h2>Migrate imports, not scientific assumptions</h2>
+<div class="table-scroll"><table><thead><tr><th>Previously</th><th>Public API</th></tr></thead><tbody>
+<tr><td><code>load_norwegian_ocean_measurements.py</code></td><td><code>ocean.load_dataframe(database)</code></td></tr>
+<tr><td><code>load_norwegian_ocean.py</code></td><td><code>ocean.load_catalog(database)</code></td></tr>
+<tr><td><code>tune_plankton_forest.py</code></td><td><code>ocean.fit_forest(database, output=...)</code></td></tr>
+<tr><td><code>benchmark_plankton_regression.py</code></td><td><code>ocean.benchmark_regressors(database, output=...)</code></td></tr>
+<tr><td><code>fit_plankton_index.py</code></td><td><code>ocean.fit_index(database, output=...)</code></td></tr>
+<tr><td><code>prune_plankton_index.py</code></td><td><code>ocean.prune_saved_index(database, model, output)</code></td></tr>
+<tr><td><code>visualize_ocean_data.py</code></td><td><code>reports.create_atlas(database, output=...)</code></td></tr>
+<tr><td><code>report_plankton_variables.py</code></td><td><code>reports.report_variables(database, output=..., pdf=...)</code></td></tr>
+<tr><td><code>visualize_plankton_summary.py</code></td><td><code>reports.summarize_models(database, results=..., output=...)</code></td></tr>
+<tr><td>Holdout runner scripts</td><td><code>validation.validate_real_holdout(options)</code><br><code>validation.run_residualized_holdout(options)</code></td></tr>
+</tbody></table></div>
+<h2>Compatibility and scope</h2>
+<p>Script filenames, CLI flags and interactive <code>df</code> remain available. The old <code>confoundry.plankton_index</code> and <code>confoundry.plankton_pruning</code> import paths forward to the new implementations. The existing drought modules remain available; their tested routines are reused by the public causal API rather than rewritten.</p>
+<p>Run <code>uv sync</code> once after pulling this refactor. Scripts now import the installed package rather than adding <code>src/</code> to Python's import path. Default paths are relative to your current working directory. For other working directories or installed wheels, pass explicit database/output paths.</p>
+<p>Library calls return dataframes, metrics dictionaries, output paths or documented result tuples. They never parse process arguments. Importing the package does not launch analyses, download data or access a database. KAN's Torch dependency is loaded only when training.</p>
+<h2>Maintaining the project</h2>
+<pre><code>uv run pytest
+uv build
+uv run python -m confoundry.documentation --output site
+uv run python -m http.server 8000 --directory site</code></pre>
+<p>The Pages workflow builds the curated API and the explicitly listed scientific guides. It publishes documentation only: data, generated scientific reports, local drafts and credentials are excluded. Pull requests build documentation without deploying; main-branch changes deploy after the package/API checks pass.</p>
+<footer><a href="https://github.com/DLR-MF-DAS/confoundry">Source and issue tracker</a></footer></main></html>

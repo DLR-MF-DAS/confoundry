@@ -121,7 +121,7 @@ def fetch_dataframe(output, host="terrabyte", database=DEFAULT_DATABASE,
         Path(temporary).unlink(missing_ok=True)
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--host", default="terrabyte")
     parser.add_argument("--database", default=DEFAULT_DATABASE)
@@ -131,7 +131,7 @@ def main():
     parser.add_argument("--schema", default="main")
     parser.add_argument("--limit", type=int)
     parser.add_argument("--output", default="data/norwegian_ocean/norwegian_ocean.parquet")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.inspect:
         print(json.dumps(inspect_remote_database(args.host, args.database,
                                                 args.remote_python), indent=2))

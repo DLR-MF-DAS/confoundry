@@ -45,7 +45,10 @@ dependencies = [
     "rasterio",
     "requests",
     "tqdm",
-    "scikit-learn>=1.1",
+    "scikit-learn>=1.6",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "scipy>=1.11",
 ]
 
 [project.optional-dependencies]
@@ -54,3 +57,21 @@ kan = ["pykan>=0.2.8,<0.3", "torch>=2.2,<3"]
 [project.urls]
 Homepage = "https://github.com/DLR-MF-DAS/confoundry"
 Issues = "https://github.com/DLR-MF-DAS/confoundry/issues"
+Documentation = "https://dlr-mf-das.github.io/confoundry/"
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"confoundry.ocean" = ["*.html"]
+
+[project.scripts]
+confoundry = "confoundry.cli:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["test"]

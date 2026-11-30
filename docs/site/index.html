@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confoundry · Earth observation, from data to evidence</title>
+<meta name="description" content="The Confoundry Python API: gather Earth-observation data, analyze causal structure, fit plankton models and create scientific reports.">
+<link rel="stylesheet" href="style.css">
+<main>
+<nav><a href="index.html">Confoundry</a><a href="api/confoundry.html">API reference</a><a href="guides/index.html">Scientific guides</a><a href="architecture.html">Architecture & migration</a><a href="https://github.com/DLR-MF-DAS/confoundry">GitHub</a></nav>
+<div class="eyebrow">A Python library for Earth observation</div>
+<h1>From raster data<br>to reproducible evidence.</h1>
+<p class="lead">Gather measurements, analyze causal structure, fit interpretable models, and explore the observations through one library.</p>
+<div class="links"><a href="#quickstart">Start in Python →</a><a href="#commands">Use the command line →</a></div>
+<h2>One API, five domains</h2>
+<div class="grid">
+<section class="card"><h3>Data</h3><code>confoundry.data</code><p>Read DuckDB tables, download source data, gather raster catalogues and fetch remote dataframes.</p><a href="api/confoundry/data.html">Data API →</a></section>
+<section class="card"><h3>Causal analysis</h3><code>confoundry.causal</code><p>Remove season/trend, discover per-pixel graphs and estimate effects with established scientific routines.</p><a href="api/confoundry/causal.html">Causal API →</a></section>
+<section class="card"><h3>Ocean models</h3><code>confoundry.ocean</code><p>Load plankton measurements, build environmental predictors, train forests or KANs, and reuse saved models.</p><a href="api/confoundry/ocean.html">Ocean API →</a></section>
+<section class="card"><h3>Reports</h3><code>confoundry.reports</code><p>Create pixel explorers, data atlases, variable diagnostics and model comparisons with explicit output paths.</p><a href="api/confoundry/reports.html">Reports API →</a></section>
+<section class="card"><h3>Validation</h3><code>confoundry.validation</code><p>Run staged causal holdout workflows with explicit options. Separate contemporaneous prediction from temporal transfer.</p><a href="api/confoundry/validation.html">Validation API →</a></section>
+</div>
+<h2 id="quickstart">Start with the observations</h2>
+<pre><code>git clone https://github.com/DLR-MF-DAS/confoundry.git
+cd confoundry
+uv sync</code></pre>
+<p>Confoundry installs as a regular package. Data files are supplied separately. Run this example from your project directory, or pass absolute paths.</p>
+<pre><code>from confoundry import ocean, reports
+
+database = "data/norwegian_ocean/norwegian_ocean_monthly_simplified.duckdb"
+df = ocean.load_dataframe(database)
+
+# Save an interactive pixel explorer without opening a browser.
+reports.save_map(df, "output/pixels.html")
+
+# Generate a data atlas directly from the measurements.
+pdf = reports.create_atlas(database, output="output/atlas")
+
+# Train a forest and retain its predictions, metrics and figures.
+scores = ocean.fit_forest(database, output="output/forest", configurations=48)
+predicted = ocean.predict_forest(df, "output/forest/forest.joblib")</code></pre>
+<p class="note">The ocean loader treats zero/nonfinite total abundance as missing. Forest fitting uses forward validation; the variable report uses whole-month grouped folds across the period. These answer different scientific questions.</p>
+<h2>Build your own analysis</h2>
+<pre><code>from confoundry import data, causal
+
+frame = data.load_table("experiment.duckdb", "measurements")
+residuals, fitted_models = causal.residualize(
+    frame, ["temperature", "ndvi"], fit_end_year=2020,
+    min_fit_samples=24,
+)
+
+# Advanced building blocks: predictor rules and explicit evaluation splits.
+from confoundry.ocean.features import prepare_inputs, eligible_features
+from confoundry.ocean.evaluation import split_data, month_folds</code></pre>
+<p>See the <a href="api/confoundry/ocean/features.html">feature API</a>, <a href="api/confoundry/ocean/evaluation.html">evaluation API</a>, and <a href="guides/index.html">scientific workflow guides</a> for assumptions and data contracts.</p>
+<h2 id="commands">The same library, from the terminal</h2>
+<pre><code>uv run confoundry --help
+uv run confoundry ocean load --map
+uv run confoundry report atlas --output output/atlas
+uv run confoundry report variables --output output/variables --pdf output/variables.pdf
+uv run confoundry ocean forest --output output/forest
+uv run confoundry gather --help
+uv run confoundry discover --help</code></pre>
+<p>For KAN training, install the optional extra:</p>
+<pre><code>uv sync --extra kan
+uv run --extra kan confoundry ocean kan --output output/kan</code></pre>
+<p>Existing <code>scripts/*.py</code> commands and <code>python -m confoundry.&lt;workflow&gt;</code> commands remain available. Interactive loaders still leave <code>df</code> in <code>python -i</code> sessions. Existing fitted output directories are protected from overwrite.</p>
+<footer>Confoundry · DLR-MF-DAS · Documentation generated from the public Python API. Model predictions and discovered associations are not, by themselves, causal evidence.</footer>
+</main></html>

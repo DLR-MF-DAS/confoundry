@@ -166,6 +166,11 @@ def print_download_summary(reports, db_path: Path) -> None:
 @click.option("--config-path", "-c", default="config.yaml", show_default=True, help="Path to YAML config file.")
 def main(config_path):
     """Run FetchEOLoader from the command line."""
+    return download_from_config(config_path)
+
+
+def download_from_config(config_path="config.yaml"):
+    """Download configured data and return the source reports."""
     # Load config from yaml
     config_dict = load_config(config_path)  
 
@@ -201,6 +206,7 @@ def main(config_path):
         show_progress=show_progress,
     )
     print_download_summary(reports, db_path)
+    return reports
 
 
 if __name__ == "__main__":

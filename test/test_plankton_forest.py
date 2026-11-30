@@ -7,7 +7,7 @@ import pandas as pd
 
 def module(monkeypatch):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / 'scripts'))
-    return importlib.import_module('tune_plankton_forest')
+    return importlib.import_module('confoundry.ocean.forest')
 
 
 def test_inputs_keep_season_and_exclude_leakage_and_deep_chlorophyll(monkeypatch):
@@ -42,7 +42,7 @@ def test_forward_folds_never_train_on_future_or_split_dates(monkeypatch):
 
 def test_contemporaneous_folds_hold_whole_months_out_once(monkeypatch):
     module(monkeypatch)
-    report = importlib.import_module('report_plankton_variables')
+    report = importlib.import_module('confoundry.ocean.variables')
     frame = pd.DataFrame({'time': pd.date_range('2008-01-01',periods=30,freq='MS').repeat(3)})
     counts = np.zeros(len(frame), dtype=int)
     for train, test in report.month_folds(frame, 42):

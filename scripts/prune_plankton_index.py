@@ -1,9 +1,5 @@
-"""Prune an existing fitted index without retraining or requiring PyTorch."""
-from pathlib import Path
-import sys
+"""Compatibility entry point; implementation: confoundry.ocean.pruning."""
+from confoundry.commands import pruning_main as main
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
-from confoundry.plankton_pruning import main
-
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()
