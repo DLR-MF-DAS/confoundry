@@ -6,6 +6,18 @@ from types import ModuleType
 
 
 class _LegacyModule(ModuleType):
+    def __getattribute__(self, name):
+        if name == "__dict__":
+            try:
+                target = super().__getattribute__("_legacy_target")
+            except AttributeError:
+                pass  # The forwarding target has not been installed yet.
+            else:
+                # Introspection and patching must see the same namespace that
+                # setattr forwards to, including dictionary-based restoration.
+                return target.__dict__
+        return super().__getattribute__(name)
+
     def __getattr__(self, name):
         if self._legacy_command and name == self._legacy_command[0]:
             module, function = self._legacy_command[1].split(":")
@@ -22,7 +34,7 @@ class _LegacyModule(ModuleType):
         return sorted(set(super().__dir__()) | set(dir(self._legacy_target)))
 
     def __delattr__(self, name):
-        if name in self.__dict__:
+        if name.startswith("__") or name in {"_legacy_target", "_legacy_command"}:
             super().__delattr__(name)
         else:
             delattr(self._legacy_target, name)

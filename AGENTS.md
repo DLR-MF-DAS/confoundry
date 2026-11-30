@@ -25,8 +25,11 @@ to the domain packages, not to those forwarding modules.
 
 `_compat.py` preserves legacy imports and forwards patched globals to the
 canonical implementations. Keep its private attribute names distinct from
-real implementation helpers (notably the remote module's `_command`). Python
-APIs raise standard exceptions; CLI adapters format them as Click errors.
+real implementation helpers (notably the remote module's `_command`).
+Namespace forwarding includes `__dict__`: pytest 9.2 and other patching tools
+restore attributes from dictionary snapshots. Keep reads, writes, deletion,
+and dictionary inspection pointed at the same canonical module namespace.
+Python APIs raise standard exceptions; CLI adapters format them as Click errors.
 Library plotting defaults to no automatic display, while compatibility commands
 retain the original interactive defaults.
 

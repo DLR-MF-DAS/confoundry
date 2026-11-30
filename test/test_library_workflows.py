@@ -8,6 +8,7 @@ import io
 from pathlib import Path
 import subprocess
 import sys
+from unittest.mock import patch
 
 import duckdb
 import matplotlib.pyplot as plt
@@ -21,6 +22,25 @@ import yaml
 from confoundry import causal, data, graphs, reports
 from confoundry._registry import MODULES, WORKFLOWS
 from confoundry.cli import main
+
+
+def test_legacy_namespace_supports_dictionary_based_patch_restoration():
+    from confoundry import gather as legacy
+    from confoundry.data import ingestion
+
+    original = ingestion.rowcol
+    assert vars(legacy) is vars(ingestion)
+    replacement = lambda *args: (0, 0)
+    with patch.object(legacy, "rowcol", replacement):
+        assert ingestion.rowcol is replacement
+        assert vars(legacy)["rowcol"] is replacement
+    assert legacy.rowcol is original
+    assert ingestion.rowcol is original
+    with patch.dict(vars(legacy), rowcol=replacement):
+        assert legacy.rowcol is replacement
+        assert ingestion.rowcol is replacement
+    assert legacy.rowcol is original
+    assert ingestion.rowcol is original
 
 
 @pytest.mark.parametrize("entry", WORKFLOWS, ids=lambda entry: entry[0])
