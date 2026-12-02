@@ -1,0 +1,16 @@
+name: norwegian_ocean
+input_db: /dss/dsstbyfs02/pn49cu/pn49cu-dss-0016/drought-causality/dive_db.duckdb
+raster_base: /dss/dsstbyfs02/pn49cu/pn49cu-dss-0016/drought-causality
+output_db: /dss/dsstbyfs02/pn49cu/pn49cu-dss-0016/janc_vy/confoundry_norwegian_ocean_daily_20261202/norwegian_ocean_daily.duckdb
+reference_var: chl_0p51m
+temporal_resolution: daily
+start_date: '2008-01-01'
+end_date: '2022-12-31'
+observation_columns:
+  - abundance_carnivore
+  - abundance_detritivore
+  - abundance_herbivore
+  - abundance_onmivore
+  - abundance_undefined
+reducers:
+  WQSF: bitwise_or

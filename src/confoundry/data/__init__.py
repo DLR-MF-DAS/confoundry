@@ -64,6 +64,7 @@ def gather_catalog(
     end_date=None,
     variables=None,
     reducers=None,
+    observation_columns=None,
     max_workers: int = 1,
 ):
     """Sample successful catalogue rasters onto a common grid and write DuckDB.
@@ -72,6 +73,8 @@ def gather_catalog(
     weight valid daily means. ``reducers`` maps variables to ``mean`` or
     ``bitwise_or``. Dates are inclusive; existing output files are protected.
     Returns the gathering/validation summary. Missing successful files are errors.
+    ``observation_columns`` restricts daily output to pixels with finite
+    components and a finite positive sum, matching other variables by date.
     """
     from confoundry.data.catalog import gather_catalog_to_database
 
@@ -86,6 +89,7 @@ def gather_catalog(
         end_date=end_date,
         variables=variables,
         reducers=reducers,
+        observation_columns=observation_columns,
         max_workers=max_workers,
     )
 

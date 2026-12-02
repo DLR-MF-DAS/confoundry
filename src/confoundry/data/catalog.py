@@ -125,6 +125,21 @@ def _gather_period(task):
     return frame
 
 
+def _gather_observed_period(task):
+    period, records, grid, variables, reducers, observation_columns = task
+    observed = _gather_period((period, records, grid, observation_columns, reducers))
+    values = observed[list(observation_columns)].to_numpy(dtype=float)
+    total = values.sum(axis=1)
+    keep = np.isfinite(values).all(axis=1) & np.isfinite(total) & (total > 0)
+    selected_grid = {
+        key: value if key == "crs" else value[keep]
+        for key, value in grid.items()
+    }
+    if not keep.any():
+        return None
+    return _gather_period((period, records, selected_grid, variables, reducers))
+
+
 def gather_catalog_to_database(
     database,
     output,
@@ -137,6 +152,7 @@ def gather_catalog_to_database(
     end_date=None,
     variables=None,
     reducers=None,
+    observation_columns=None,
     max_workers=1,
 ):
     """Gather successful daily catalogue records into a measurement database.
@@ -147,12 +163,24 @@ def gather_catalog_to_database(
     applied. Failed downloads are excluded; missing successful files are errors.
     The first reference raster fixes the grid for the whole selected period.
     The output must not exist and becomes visible only on successful completion.
+    With ``observation_columns``, require daily resolution and retain only pixels
+    where all listed components are finite and their sum is finite and positive.
+    Other variables are sampled on that same calendar date; missing values are
+    not filled from other dates. Daily products do not establish subdaily matches.
     """
     if temporal_resolution not in ("daily", "monthly"):
         raise ValueError("temporal_resolution must be daily or monthly")
     if max_workers < 1:
         raise ValueError("max_workers must be positive")
     reducers = dict(reducers or {})
+    if observation_columns is not None:
+        observation_columns = tuple(observation_columns)
+        if not observation_columns or len(set(observation_columns)) != len(observation_columns):
+            raise ValueError("observation_columns must be nonempty and unique")
+        if temporal_resolution != "daily":
+            raise ValueError("observation_columns requires daily temporal resolution")
+        if any(reducers.get(c, "mean") != "mean" for c in observation_columns):
+            raise ValueError("Observation components require the mean reducer")
     if any(r not in ("mean", "bitwise_or") for r in reducers.values()):
         raise ValueError("Supported reducers: mean, bitwise_or")
     output = Path(output).resolve()
@@ -183,6 +211,8 @@ def gather_catalog_to_database(
     if (collisions > 1).any():
         raise ValueError("Variable names must be unique across data sources")
     variables = sorted(catalog.variable_name.unique())
+    if observation_columns and not set(observation_columns).issubset(variables):
+        raise ValueError("Observation columns must be present in selected variables")
     reserved = {
         "time",
         "year",
@@ -249,6 +279,11 @@ def gather_catalog_to_database(
         (period, rows, grid, variables, reducers)
         for period, rows in catalog.groupby("period", sort=True)
     ]
+    worker = _gather_period
+    if observation_columns:
+        tasks = [task + (observation_columns,) for task in tasks
+                 if set(observation_columns).issubset(task[1].variable_name)]
+        worker = _gather_observed_period
     settings = dict(
         location=location,
         reference_var=reference_var,
@@ -261,6 +296,9 @@ def gather_catalog_to_database(
         aggregation="scene mean then equal-weight daily mean",
         spatial_sampling="reference pixel centre; nearest source pixel",
         quality_filter="raster masks and finite values only",
+        observation_columns=observation_columns,
+        observation_filter=("all components finite; finite positive sum; same calendar date"
+                            if observation_columns else None),
     )
     output.parent.mkdir(parents=True, exist_ok=True)
     table = quote(location)
@@ -283,11 +321,13 @@ def gather_catalog_to_database(
             for offset in range(0, len(tasks), max_workers):
                 batch = tasks[offset : offset + max_workers]
                 results = (
-                    pool.map(_gather_period, batch)
+                    pool.map(worker, batch)
                     if pool
-                    else map(_gather_period, batch)
+                    else map(worker, batch)
                 )
                 for frame in results:
+                    if frame is None:
+                        continue
                     con.register("period_frame", frame)
                     if nrows == 0:
                         con.execute(
@@ -300,6 +340,8 @@ def gather_catalog_to_database(
                         f"{frame.time.iloc[0].date()}: {nrows:,} rows written",
                         flush=True,
                     )
+        if nrows == 0:
+            raise ValueError("No valid observations found; partial output retained for inspection")
         con.execute("CHECKPOINT")
     partial.rename(output)
     return {

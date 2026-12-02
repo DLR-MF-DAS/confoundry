@@ -110,3 +110,37 @@ def test_daily_date_filter_and_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError, match='rasters missing'):
         gather_catalog_to_database(db, tmp_path/'missing.duckdb', tmp_path,
                                    'ocean', 'ref', 'daily')
+
+
+def test_observation_dates_and_pixels_control_environmental_sampling(tmp_path):
+    # Day 1 has no observations. Day 2 has one complete, positive observation;
+    # day 3 has another, but its environmental value must remain missing.
+    for name, values in {
+        'ref': [[10, 20, 30]], 'a0': [[0, 0, 0]],
+        'a2': [[2, 0, 5]], 'b2': [[3, 0, -9999]],
+        'a3': [[0, 7, 0]], 'b3': [[0, 1, 0]],
+        'env1': [[100, 100, 100]], 'env2': [[200, 201, 202]],
+    }.items():
+        raster(tmp_path / (name + '.tif'), values)
+    records = [('ref', f'2020-01-0{d}', 'ref.tif') for d in (1, 2, 3)]
+    records += [('a', '2020-01-01', 'a0.tif'), ('b', '2020-01-01', 'a0.tif'),
+                ('a', '2020-01-02', 'a2.tif'), ('b', '2020-01-02', 'b2.tif'),
+                ('a', '2020-01-03', 'a3.tif'), ('b', '2020-01-03', 'b3.tif'),
+                ('env', '2020-01-01', 'env1.tif'), ('env', '2020-01-02', 'env2.tif')]
+    db = catalog(tmp_path, records)
+    out = tmp_path / 'matched.duckdb'
+    result = gather_catalog_to_database(
+        db, out, tmp_path, 'ocean', 'ref', 'daily',
+        observation_columns=['a', 'b'], max_workers=2)
+    assert result['rows'] == 2
+    with duckdb.connect(str(out), read_only=True) as con:
+        frame = con.execute('select * from ocean order by time').fetchdf()
+    assert frame.time.dt.day.tolist() == [2, 3]
+    assert frame.col.tolist() == [0, 1]
+    assert frame.x.tolist() == [.5, 1.5]
+    assert frame.env.iloc[0] == 200
+    assert pd.isna(frame.env.iloc[1])
+    assert (frame.a + frame.b).tolist() == [5, 8]
+    with pytest.raises(ValueError, match='daily temporal'):
+        gather_catalog_to_database(db, tmp_path/'bad.duckdb', tmp_path,
+                                   'ocean', 'ref', 'monthly', observation_columns=['a'])

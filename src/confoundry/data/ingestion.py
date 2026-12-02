@@ -394,6 +394,7 @@ def gather_from_config(config_path: str, *, max_workers: int = 1) -> dict:
             end_date=config_data.get("end_date"),
             variables=config_data.get("variables"),
             reducers=config_data.get("reducers"),
+            observation_columns=config_data.get("observation_columns"),
             max_workers=max_workers,
         )
         report(json.dumps(result, indent=2))
