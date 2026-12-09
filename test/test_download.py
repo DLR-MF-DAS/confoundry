@@ -267,14 +267,15 @@ def test_example_config_matches_fetcheo_downloaders(tmp_path):
     assert all(enabled is False for enabled in downloader_config.values())
 
     # Verify configured ERA5 kwargs instantiate cleanly with FetchEO v0.0.10.
-    loader = d2db.FetchEOLoader(
-        downloader_config={
-            "era5_land": True,
-            "era5_single_levels": True,
-        },
-        downloader_kwargs=downloader_kwargs,
-        db_path=tmp_path / "example.duckdb",
-    )
+    with patch("cdsapi.Client"):
+        loader = d2db.FetchEOLoader(
+            downloader_config={
+                "era5_land": True,
+                "era5_single_levels": True,
+            },
+            downloader_kwargs=downloader_kwargs,
+            db_path=tmp_path / "example.duckdb",
+        )
     assert set(loader.downloaders) == {"era5_land", "era5_single_levels"}
     assert loader.downloaders["era5_land"].frequency == "monthly"
     assert loader.downloaders["era5_single_levels"].frequency == "monthly"
