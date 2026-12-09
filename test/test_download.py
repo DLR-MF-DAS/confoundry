@@ -13,7 +13,7 @@ import confoundry.download_to_db as d2db
 
 TEST_START_DATE = "2014-01-01"
 TEST_END_DATE = "2014-03-30"
-TEST_DUMMY_DOWNLOADERS = ["era5", "modis_ndvi"]
+TEST_DUMMY_DOWNLOADERS = ["era5_land", "modis_ndvi"]
 
 
 def make_test_geojson(tmp_path: Path):
@@ -226,10 +226,55 @@ def test_iberian_download_config_matches_gather_name_map():
     assert download_config["name"] == experiment_config["name"]
     assert download_config["start_date"].isoformat() == "2005-01-01"
     assert download_config["end_date"].isoformat() == "2024-12-31"
+    assert d2db.validate_downloaders(list(download_config["downloaders"])) == list(
+        download_config["downloaders"]
+    )
     assert download_config["downloaders"]["modis_ndvi"]["enabled"]
 
-    era5 = download_config["downloaders"]["era5"]
+    era5 = download_config["downloaders"]["era5_land"]
     assert era5["enabled"]
     downloaded_names = set(era5["variables_dict"].values())
     downloaded_names.add("modis_ndvi")
     assert downloaded_names == set(experiment_config["name_map"])
+
+
+def test_example_config_matches_fetcheo_downloaders(tmp_path):
+    repository_root = Path(__file__).resolve().parents[1]
+    config_dict = d2db.load_config(str(repository_root / "config.yaml"))
+
+    configured_downloaders = list(config_dict["downloaders"])
+    assert set(configured_downloaders) == set(d2db.AVAILABLE_DOWNLOADERS)
+
+    # Parse using a temporary output folder so the test does not write to the repo.
+    config_copy = dict(config_dict)
+    config_copy["geojson_path"] = str(repository_root / config_dict["geojson_path"])
+    config_copy["output_folder"] = str(tmp_path / "output")
+    config_copy["db_path"] = str(tmp_path / "example.duckdb")
+
+    (
+        _start_dt,
+        _end_dt,
+        _geojson_dict,
+        _polygon,
+        _nickname,
+        _db_path,
+        _cache_dir,
+        downloader_config,
+        downloader_kwargs,
+    ) = d2db.parse_and_validate_inputs(config_copy)
+
+    assert set(downloader_config) == set(d2db.AVAILABLE_DOWNLOADERS)
+    assert all(enabled is False for enabled in downloader_config.values())
+
+    # Verify configured ERA5 kwargs instantiate cleanly with FetchEO v0.0.10.
+    loader = d2db.FetchEOLoader(
+        downloader_config={
+            "era5_land": True,
+            "era5_single_levels": True,
+        },
+        downloader_kwargs=downloader_kwargs,
+        db_path=tmp_path / "example.duckdb",
+    )
+    assert set(loader.downloaders) == {"era5_land", "era5_single_levels"}
+    assert loader.downloaders["era5_land"].frequency == "monthly"
+    assert loader.downloaders["era5_single_levels"].frequency == "monthly"
