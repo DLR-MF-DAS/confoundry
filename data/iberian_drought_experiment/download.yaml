@@ -7,7 +7,7 @@ db_path: data/iberian_drought_experiment/iberian_droughts_source_db.duckdb
 show_progress: true
 
 downloaders:
-  era5:
+  era5_land:
     enabled: true
     variables_dict:
       t2m: 2m_temperature
