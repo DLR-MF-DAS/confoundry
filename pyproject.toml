@@ -39,7 +39,7 @@ dependencies = [
     "plotly",
     "PyYAML",
     "python-dotenv",
-    "fetcheo==0.0.9",
+    "fetcheo==0.0.10",
     "joblib",
     "matplotlib",
     "rasterio",

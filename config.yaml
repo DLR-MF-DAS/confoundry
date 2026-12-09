@@ -9,35 +9,54 @@ show_progress: true
 
 # Downloader configuration
 downloaders:
-  era5:
+  era5_land:
     enabled: false
+    frequency: monthly  # "monthly" or "daily" (daily supports instantaneous variables only)
     variables_dict:
-      "t2m": "2m_temperature" 
+      "t2m": "2m_temperature"
       "ssrd": "surface_solar_radiation_downwards"
       "tp": "total_precipitation"
       "swvl1": "volumetric_soil_water_layer_1"
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. daily_statistic, engine)
+  era5_single_levels:
+    enabled: false
+    frequency: monthly  # "monthly" or "daily"
+    variables_dict:
+      "t2m": "2m_temperature"
+      "sst": "sea_surface_temperature"
+      "ssrd": "surface_solar_radiation_downwards"
+      "tp": "total_precipitation"
+      "u10": "10m_u_component_of_wind"
+      "v10": "10m_v_component_of_wind"
+    # add other downloader-specific kwargs here (e.g. product_type, daily_aggregation, time_zone, subdaily_frequency, engine)
   modis_ndvi:
     enabled: false
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. base_url)
   sen3_openeo:
     enabled: false
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. bands)
   sen3_eodag:
     enabled: false
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. username, password, variables_to_files_map)
   cmems_gopr:
     enabled: false
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. dataset_id, variables, frequency, min_depth, max_depth, username, password)
+  cmems_gobh:
+    enabled: false
+    # add other downloader-specific kwargs here (e.g. dataset_id, variables, frequency, min_depth, max_depth, username, password)
   dive_era5:
     enabled: false
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. source_url_or_path, variables, time_batch_size, verify_md5)
   dive_pa:
     enabled: false
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. source_url_or_path, variables, split_extra_dim_as_variables, time_batch_size, verify_md5)
   dive_chla:
     enabled: false
-    # add other downloader-specific kwargs here
+    # add other downloader-specific kwargs here (e.g. local_nc_path, split_depths_as_variables, depth_indices, time_batch_size, verify_md5)
+  apn_acoustic_survey:
+    enabled: false
+    # local_csv_path: path/to/acoustic_survey.csv  # required when enabled
+    # add other downloader-specific kwargs here (e.g. variables, resolution_deg, temporal_resolution, aggregation)
 
 
 # Maps variable names to more descriptive names for use in the dataset
